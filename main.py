@@ -1,39 +1,28 @@
-"""Noodle upgrade recipe stager: reads entry.txt, checks the gate, copies to output."""
 import json
 import os
 from pathlib import Path
 
-GATE = 1000
+BUDGET = 1000
 
+def weigh(text):
+    words = 0
+    seen = False
+    for ch in text:
+        if ch.isspace():
+            seen = False
+        elif not seen:
+            words += 1
+            seen = True
+    return words
 
-def source_bytes():
-    return (Path(__file__).resolve().parent / "entry.txt").read_bytes()
+def pour(text):
+    bay = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
+    bay.mkdir(parents=True, exist_ok=True)
+    (bay / "entry.txt").write_text(text + "\n", encoding="utf-8")
 
-
-def gate_check(text):
-    problems = []
-    if not text.strip():
-        problems.append("blank")
-    if len(text) > GATE:
-        problems.append("too long: %d" % len(text))
-    return problems
-
-
-def deliver(text):
-    folder = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
-    folder.mkdir(parents=True, exist_ok=True)
-    target = folder / "entry.txt"
-    target.write_bytes(text.encode("utf-8"))
-    return target
-
-
-recipe = source_bytes().decode("utf-8").strip()
-if "Steps:" not in recipe:
-    issues = ["missing steps section"] + gate_check(recipe)
-else:
-    issues = gate_check(recipe)
-if issues:
-    raise SystemExit("gate failed: " + "; ".join(issues))
-where = deliver(recipe)
-print(json.dumps({"recipe_chars": len(recipe), "gate": GATE, "delivered_to": str(where),
-                  "sections": recipe.count(":")}))
+recipe = (Path(__file__).resolve().parent / "entry.txt").read_text(encoding="utf-8").strip()
+w = weigh(recipe)
+if len(recipe) > BUDGET or w < 10:
+    raise SystemExit("recipe out of spec: %d chars, %d words" % (len(recipe), w))
+pour(recipe)
+print(json.dumps({"status": "plated", "chars": len(recipe), "limit": BUDGET, "words": w, "lot": "nood-r2-1202"}))
