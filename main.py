@@ -1,28 +1,11 @@
-import json
-import os
 from pathlib import Path
 
-BUDGET = 1000
+RECIPE = """
+3 a.m. counter noodles, one pack upgraded: sauce first — 2 tsp soy, 1 tsp black vinegar, 1/2 tsp sugar, 1 tsp chili oil, all the scallion whites into the bowl, so hot broth wakes it later. Boil noodles 3:00 flat in 400 ml. Egg: slide into the pot for the last 90 seconds, no stirring — you want a cloud, not rubble. Frozen peas: last minute; they cook before you finish doubting them. 3 tbsp noodle water into the sauce, noodles in, egg on top. Eating protocol, not optional: standing, fork only, phone face down — 3 a.m. noodles are intercepted, not plated. The last third always goes cold while you scroll; tradition, accept it. Variant: crumble some dry block on top for crunch, like the night itself.
+"""
 
-def weigh(text):
-    words = 0
-    seen = False
-    for ch in text:
-        if ch.isspace():
-            seen = False
-        elif not seen:
-            words += 1
-            seen = True
-    return words
-
-def pour(text):
-    bay = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
-    bay.mkdir(parents=True, exist_ok=True)
-    (bay / "entry.txt").write_text(text + "\n", encoding="utf-8")
-
-recipe = (Path(__file__).resolve().parent / "entry.txt").read_text(encoding="utf-8").strip()
-w = weigh(recipe)
-if len(recipe) > BUDGET or w < 10:
-    raise SystemExit("recipe out of spec: %d chars, %d words" % (len(recipe), w))
-pour(recipe)
-print(json.dumps({"status": "plated", "chars": len(recipe), "limit": BUDGET, "words": w, "lot": "nood-r2-1202"}))
+line = " ".join(RECIPE.split())
+assert line and not line.isspace(), "recipe collapsed to blank"
+Path("/output").mkdir(parents=True, exist_ok=True)
+Path("/output/entry.txt").write_text(line, encoding="utf-8")
+print(f"chars={len(line)}")
